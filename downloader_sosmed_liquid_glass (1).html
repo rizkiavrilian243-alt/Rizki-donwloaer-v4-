@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RIZKI.A — Downloader Sosmed Tanpa Iklan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, select {
+      user-select: text;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      background-color: #0b1636;
+      background-image:
+        radial-gradient(circle at 88% 42%, rgba(0, 178, 255, 0.55) 0%, rgba(14, 78, 179, 0.25) 36%, transparent 68%),
+        radial-gradient(circle at 12% 18%, rgba(30, 64, 175, 0.55) 0%, transparent 55%),
+        radial-gradient(circle at 20% 88%, rgba(15, 36, 94, 0.9) 0%, transparent 60%),
+        linear-gradient(160deg, #0c193b 0%, #102a63 50%, #09132e 100%);
+      color: #ffffff;
+      overflow-x: hidden;
+    }
+
+    .ambient-orb {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(75px);
+      pointer-events: none;
+      z-index: 0;
+      animation: floatOrb 10s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(-18px, 24px) scale(1.08); }
+    }
+
+    /* iOS 27 Liquid Glass Surface */
+    .liquid-glass-card {
+      background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(255, 255, 255, 0.05) 45%,
+        rgba(56, 189, 248, 0.12) 100%
+      );
+      backdrop-filter: blur(28px) saturate(185%);
+      -webkit-backdrop-filter: blur(28px) saturate(185%);
+      border: 1.25px solid rgba(255, 255, 255, 0.32);
+      box-shadow:
+        0 24px 50px rgba(3, 10, 30, 0.52),
+        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.45),
+        inset 0 -1.5px 2px rgba(56, 189, 248, 0.25);
+    }
+
+    .liquid-glass-bar {
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.13) 0%,
+        rgba(255, 255, 255, 0.04) 100%
+      );
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow:
+        0 10px 28px rgba(4, 12, 34, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.35);
+    }
+
+    .liquid-well {
+      background: rgba(8, 22, 54, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        inset 0 3px 8px rgba(3, 10, 28, 0.45),
+        0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .liquid-track {
+      position: relative;
+      background: rgba(7, 21, 52, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 2px 6px rgba(2, 8, 24, 0.5);
+      border-radius: 9999px;
+      padding: 4px;
+      touch-action: pan-y;
+      cursor: grab;
+    }
+
+    .liquid-track:active {
+      cursor: grabbing;
+    }
+
+    /* Sliding Liquid Glass Thumb (iOS 27 Specular Droplet) */
+    .liquid-thumb {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      height: calc(100% - 8px);
+      width: calc(25% - 2px);
+      border-radius: 9999px;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.44) 0%,
+        rgba(255, 255, 255, 0.15) 48%,
+        rgba(255, 255, 255, 0.26) 100%
+      );
+      backdrop-filter: blur(18px) brightness(1.18);
+      -webkit-backdrop-filter: blur(18px) brightness(1.18);
+      border: 1.5px solid rgba(255, 255, 255, 0.68);
+      box-shadow:
+        0 6px 16px rgba(0, 0, 0, 0.28),
+        inset 0 2px 3px rgba(255, 255, 255, 0.78),
+        inset 0 -2px 4px rgba(255, 255, 255, 0.22);
+      transition: transform 0.36s cubic-bezier(0.22, 1.22, 0.36, 1), scale 0.2s ease;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .liquid-thumb.dragging {
+      transition: scale 0.12s ease;
+      scale: 1.07 0.93;
+    }
+
+    .segment-btn {
+      position: relative;
+      z-index: 2;
+      width: 25%;
+      flex: 0 0 25%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+      padding: 10px 2px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.75);
+      transition: color 0.2s ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .segment-btn.active {
+      color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    }
+
+    .liquid-pill-btn {
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.24) 0%,
+        rgba(255, 255, 255, 0.08) 100%
+      );
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow:
+        0 4px 12px rgba(0, 0, 0, 0.2),
+        inset 0 1px 1px rgba(255, 255, 255, 0.5);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .liquid-pill-btn:active {
+      transform: scale(0.93);
+    }
+
+    .cta-download {
+      background: linear-gradient(90deg, #54d2ff 0%, #3b9eff 52%, #726bff 100%);
+      border: 1.25px solid rgba(255, 255, 255, 0.55);
+      box-shadow:
+        0 10px 24px rgba(56, 165, 255, 0.4),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.65);
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cta-download:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .cta-download:active {
+      transform: scale(0.97);
+    }
+
+    .hero-gradient-text {
+      background: linear-gradient(90deg, #4ad4ff 0%, #5da8ff 50%, #7c74ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    select.custom-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.85)' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      background-size: 15px;
+    }
+
+    body.light-theme {
+      background-color: #dbeafe;
+      background-image:
+        radial-gradient(circle at 85% 35%, rgba(56, 189, 248, 0.45) 0%, transparent 60%),
+        linear-gradient(160deg, #eff6ff 0%, #dbeafe 55%, #bfdbfe 100%);
+      color: #0f172a;
+    }
+    body.light-theme .liquid-glass-card,
+    body.light-theme .liquid-glass-bar {
+      background: rgba(255, 255, 255, 0.65);
+      border-color: rgba(255, 255, 255, 0.9);
+      color: #0f172a;
+    }
+    body.light-theme .liquid-well,
+    body.light-theme .liquid-track {
+      background: rgba(15, 23, 42, 0.08);
+      border-color: rgba(15, 23, 42, 0.12);
+    }
+    body.light-theme .liquid-thumb {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.75));
+      border-color: #ffffff;
+    }
+    body.light-theme .segment-btn {
+      color: rgba(15, 23, 42, 0.65);
+    }
+    body.light-theme .segment-btn.active {
+      color: #0f172a;
+      text-shadow: none;
+    }
+    body.light-theme .text-white\/85,
+    body.light-theme .text-white\/75,
+    body.light-theme .text-white\/70 {
+      color: rgba(15, 23, 42, 0.78) !important;
+    }
+    body.light-theme input,
+    body.light-theme select {
+      color: #0f172a !important;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center px-4 py-5 sm:py-8">
+
+  <!-- Ambient Glows -->
+  <div class="ambient-orb w-72 h-72 bg-sky-400/35 top-1/3 -right-16"></div>
+  <div class="ambient-orb w-64 h-64 bg-indigo-500/30 bottom-10 -left-16"></div>
+
+  <!-- Main Container -->
+  <div class="relative z-10 w-full max-w-[420px] flex flex-col items-center">
+
+    <!-- Top Floating Liquid Glass Header -->
+    <header class="liquid-glass-bar w-full rounded-full px-3.5 py-2.5 flex items-center justify-between mb-6">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-300/60 via-blue-500/60 to-indigo-600/70 border border-white/50 flex items-center justify-center shadow-inner">
+          <div class="w-5 h-5 rounded-md bg-white flex items-center justify-center shadow-sm">
+            <svg class="w-3.5 h-3.5 text-blue-600" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 2h14v2H5v-2z"/>
+            </svg>
+          </div>
+        </div>
+        <span class="font-extrabold tracking-wide text-lg text-sky-400 drop-shadow-sm">RIZKI.A</span>
+      </div>
+
+      <button
+        id="themeToggleBtn"
+        type="button"
+        aria-label="Ubah Tema"
+        class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/25 flex items-center justify-center transition active:scale-90"
+      >
+        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18V4a8 8 0 0 1 0 16z"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Hero Title & Description -->
+    <section class="text-center px-2 mb-6">
+      <h1 class="text-[1.75rem] sm:text-[2rem] font-extrabold leading-tight tracking-tight mb-3">
+        <span class="hero-gradient-text block">Downloader Sosmed</span>
+        <span class="block mt-0.5">Tanpa Iklan</span>
+      </h1>
+      <p class="text-[0.88rem] sm:text-[0.95rem] leading-relaxed text-white/85">
+        Tempel link, pilih format, lalu <strong class="font-bold text-white">simpan</strong>. Video
+        <strong class="font-bold text-white">MP4</strong>, musik <strong class="font-bold text-white">MP3</strong>, atau
+        <strong class="font-bold text-white">Gambar</strong>, gratis &amp; nyaman dipakai dari HP.
+      </p>
+    </section>
+
+    <!-- Main Liquid Glass Card -->
+    <main class="liquid-glass-card w-full rounded-[32px] p-5 sm:p-6 mb-7">
+      <h2 class="text-[1.25rem] font-extrabold tracking-tight mb-4">Tempel Link Video</h2>
+
+      <!-- 1. Platform Switcher (Swipeable 4-Column Liquid Glass Pill) -->
+      <div id="platformTrack" class="liquid-track flex items-center mb-5" role="tablist" aria-label="Pilih Platform">
+        <div id="platformThumb" class="liquid-thumb"></div>
+        <div class="segment-btn active" data-index="0">TikTok</div>
+        <div class="segment-btn" data-index="1">Instagram</div>
+        <div class="segment-btn" data-index="2">YouTube</div>
+        <div class="segment-btn" data-index="3">CapCut</div>
+      </div>
+
+      <!-- Active Platform Label -->
+      <div class="flex items-center justify-between mb-2">
+        <label id="platformLabel" for="videoUrlInput" class="text-[1.05rem] font-bold">TikTok</label>
+        <button id="sampleLinkBtn" type="button" class="text-xs text-sky-300/90 hover:text-sky-200 underline underline-offset-2">
+          Isi contoh link
+        </button>
+      </div>
+
+      <!-- URL Input Well + Tempel Pill -->
+      <div class="liquid-well rounded-[20px] p-1.5 pl-4 flex items-center gap-2 mb-5">
+        <input
+          id="videoUrlInput"
+          type="url"
+          autocomplete="off"
+          placeholder="https://vt.tiktok.com/..."
+          class="w-full bg-transparent text-sm sm:text-[0.95rem] text-white placeholder-white/45 focus:outline-none"
+        />
+        <button
+          id="pasteBtn"
+          type="button"
+          class="liquid-pill-btn shrink-0 px-4 py-2 rounded-[14px] text-sm font-bold text-white"
+        >
+          Tempel
+        </button>
+      </div>
+
+      <!-- 2. Format Switcher (Swipeable 4-Column Liquid Glass Pill) -->
+      <div id="formatTrack" class="liquid-track flex items-center mb-5" role="tablist" aria-label="Pilih Format">
+        <div id="formatThumb" class="liquid-thumb"></div>
+        <div class="segment-btn active flex items-center justify-center gap-1" data-index="0">
+          <span class="text-[11px]">🎬</span><span>Video</span>
+        </div>
+        <div class="segment-btn flex items-center justify-center gap-1" data-index="1">
+          <span class="text-[11px]">🎵</span><span>MP3</span>
+        </div>
+        <div class="segment-btn flex items-center justify-center gap-1" data-index="2">
+          <span class="text-[11px]">🔇</span><span>Mute</span>
+        </div>
+        <div class="segment-btn flex items-center justify-center gap-1" data-index="3">
+          <span class="text-[11px]">🖼️</span><span>Gambar</span>
+        </div>
+      </div>
+
+      <!-- Quality Selector Row -->
+      <div id="qualityRow" class="flex items-center justify-between gap-4 mb-6">
+        <label for="qualitySelect" class="text-sm font-medium text-white/75 shrink-0 pl-1">Kualitas</label>
+        <div class="relative flex-1">
+          <select
+            id="qualitySelect"
+            class="liquid-well custom-select w-full rounded-[16px] px-4 py-3 text-sm font-semibold text-white focus:outline-none cursor-pointer"
+          >
+            <option value="1080p" class="bg-slate-900 text-white">1080p (HD)</option>
+            <option value="720p" class="bg-slate-900 text-white">720p (Normal)</option>
+            <option value="480p" class="bg-slate-900 text-white">480p (Hemat Kuota)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Primary Download Button -->
+      <button
+        id="downloadBtn"
+        type="button"
+        class="cta-download w-full py-3.5 rounded-[18px] font-extrabold text-[1.05rem] text-white tracking-wide flex items-center justify-center gap-2"
+      >
+        <span id="downloadBtnText">Download</span>
+      </button>
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center text-[0.82rem] text-white/75 leading-relaxed">
+      <p>© 2026 <strong class="text-sky-400 font-bold">RIZKI.A</strong></p>
+      <p>By : Rizki Avrilian</p>
+    </footer>
+
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toastBox"
+    class="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-[-12px]"
+  >
+    <div class="liquid-glass-bar rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold text-white flex items-center gap-2 shadow-xl">
+      <span id="toastIcon">✨</span>
+      <span id="toastMsg">Pesan notifikasi</span>
+    </div>
+  </div>
+
+  <!-- Download Preview & Direct Save Modal -->
+  <div
+    id="previewModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md"
+  >
+    <div class="liquid-glass-card w-full max-w-[390px] rounded-[28px] p-5 text-white relative">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-xs font-bold uppercase tracking-wider text-sky-300" id="modalBadge">Siap Diunduh</span>
+        <button id="closeModalBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <div class="rounded-2xl overflow-hidden bg-slate-950/80 border border-white/15 mb-4 relative flex items-center justify-center min-h-[200px]">
+        <video id="previewPlayer" class="w-full max-h-[240px] object-contain" controls playsinline></video>
+        <img id="previewImage" class="hidden w-full max-h-[240px] object-contain" alt="Preview Gambar" />
+        <div id="audioVisualizer" class="hidden flex-col items-center justify-center py-8 px-4 text-center">
+          <div class="w-16 h-16 rounded-full bg-gradient-to-tr from-sky-400 to-indigo-500 flex items-center justify-center text-2xl mb-3 shadow-lg animate-pulse">🎵</div>
+          <p class="text-sm font-bold text-white" id="audioTrackTitle">Audio MP3 Siap</p>
+          <p class="text-xs text-white/60 mt-1">320kbps Stereo • Tanpa Iklan</p>
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <p class="text-sm font-bold truncate" id="previewTitle">Video_Sosmed_HD.mp4</p>
+        <p class="text-xs text-white/70 mt-0.5" id="previewSubtitle">TikTok • 1080p (HD) • Tanpa Watermark</p>
+      </div>
+
+      <button
+        id="saveFileBtn"
+        type="button"
+        class="cta-download w-full py-3 rounded-2xl font-extrabold text-sm text-white flex items-center justify-center gap-2"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 2h14v2H5v-2z"/>
+        </svg>
+        <span id="saveBtnLabel">Simpan ke Perangkat</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      platformIndex: 0,
+      platforms: [
+        { name: 'TikTok', placeholder: 'https://vt.tiktok.com/...', sample: 'https://vt.tiktok.com/ZSGJLN8Ba/' },
+        { name: 'Instagram', placeholder: 'https://www.instagram.com/reel/...', sample: 'https://www.instagram.com/reel/DfM20P_tRHm/' },
+        { name: 'YouTube', placeholder: 'https://youtube.com/shorts/...', sample: 'https://youtube.com/shorts/CuUOt3e01-I' },
+        { name: 'CapCut', placeholder: 'https://www.capcut.com/template-detail/...', sample: 'https://www.capcut.com/template-detail/7710076203004087572' }
+      ],
+      formatIndex: 0,
+      formats: ['Video', 'MP3', 'Tanpa Suara', 'Gambar'],
+      mediaUrl: null,
+      generatedFilename: 'video.mp4'
+    };
+
+    const platformTrack = document.getElementById('platformTrack');
+    const platformThumb = document.getElementById('platformThumb');
+    const platformLabel = document.getElementById('platformLabel');
+    const videoUrlInput = document.getElementById('videoUrlInput');
+    const formatTrack = document.getElementById('formatTrack');
+    const formatThumb = document.getElementById('formatThumb');
+    const qualityRow = document.getElementById('qualityRow');
+    const qualitySelect = document.getElementById('qualitySelect');
+    const pasteBtn = document.getElementById('pasteBtn');
+    const sampleLinkBtn = document.getElementById('sampleLinkBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const downloadBtnText = document.getElementById('downloadBtnText');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const previewModal = document.getElementById('previewModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const previewPlayer = document.getElementById('previewPlayer');
+    const previewImage = document.getElementById('previewImage');
+    const audioVisualizer = document.getElementById('audioVisualizer');
+    const audioTrackTitle = document.getElementById('audioTrackTitle');
+    const previewTitle = document.getElementById('previewTitle');
+    const previewSubtitle = document.getElementById('previewSubtitle');
+    const saveFileBtn = document.getElementById('saveFileBtn');
+    const saveBtnLabel = document.getElementById('saveBtnLabel');
+    const toastBox = document.getElementById('toastBox');
+    const toastIcon = document.getElementById('toastIcon');
+    const toastMsg = document.getElementById('toastMsg');
+
+    let toastTimer = null;
+    function showToast(msg, icon = '✨') {
+      toastMsg.textContent = msg;
+      toastIcon.textContent = icon;
+      toastBox.classList.remove('opacity-0', 'translate-y-[-12px]');
+      toastBox.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastBox.classList.add('opacity-0', 'translate-y-[-12px]');
+        toastBox.classList.remove('opacity-100', 'translate-y-0');
+      }, 2800);
+    }
+
+    // iOS 27 Smooth Swipeable Liquid Glass Pill Controller
+    function setupLiquidSegmentedControl(trackEl, thumbEl, count, onSelect) {
+      let currentIndex = 0;
+      let isDragging = false;
+      let startX = 0;
+      let startTranslate = 0;
+      let currentTranslate = 0;
+      const buttons = Array.from(trackEl.querySelectorAll('.segment-btn'));
+
+      function getStepWidth() {
+        return (trackEl.clientWidth - 8) / count;
+      }
+
+      function updateVisuals(activeIdx, translatePx, animate = true) {
+        thumbEl.style.transition = animate
+          ? 'transform 0.36s cubic-bezier(0.22, 1.22, 0.36, 1), scale 0.2s ease'
+          : 'scale 0.12s ease';
+        thumbEl.style.transform = `translateX(${translatePx}px)`;
+        buttons.forEach((btn, i) => btn.classList.toggle('active', i === activeIdx));
+      }
+
+      function snapTo(index, notify = true) {
+        currentIndex = Math.max(0, Math.min(count - 1, index));
+        currentTranslate = currentIndex * getStepWidth();
+        updateVisuals(currentIndex, currentTranslate, true);
+        if (notify) onSelect(currentIndex);
+      }
+
+      function handleStart(clientX) {
+        isDragging = true;
+        startX = clientX;
+        startTranslate = currentIndex * getStepWidth();
+        thumbEl.classList.add('dragging');
+      }
+
+      function handleMove(clientX) {
+        if (!isDragging) return;
+        const deltaX = clientX - startX;
+        const step = getStepWidth();
+        const maxTranslate = (count - 1) * step;
+        let nextTranslate = startTranslate + deltaX;
+
+        if (nextTranslate < 0) nextTranslate *= 0.25;
+        else if (nextTranslate > maxTranslate) nextTranslate = maxTranslate + (nextTranslate - maxTranslate) * 0.25;
+
+        currentTranslate = nextTranslate;
+        const hoverIdx = Math.max(0, Math.min(count - 1, Math.round(nextTranslate / step)));
+        updateVisuals(hoverIdx, nextTranslate, false);
+      }
+
+      function handleEnd(clientX) {
+        if (!isDragging) return;
+        isDragging = false;
+        thumbEl.classList.remove('dragging');
+        const step = getStepWidth();
+        if (Math.abs(clientX - startX) < 8) {
+          const rect = trackEl.getBoundingClientRect();
+          const clickedIdx = Math.floor((clientX - rect.left - 4) / step);
+          snapTo(clickedIdx, true);
+        } else {
+          snapTo(Math.round(currentTranslate / step), true);
+        }
+      }
+
+      trackEl.addEventListener('pointerdown', (e) => {
+        trackEl.setPointerCapture(e.pointerId);
+        handleStart(e.clientX);
+      });
+      trackEl.addEventListener('pointermove', (e) => {
+        if (isDragging) handleMove(e.clientX);
+      });
+      trackEl.addEventListener('pointerup', (e) => {
+        if (isDragging) handleEnd(e.clientX);
+      });
+      trackEl.addEventListener('pointercancel', (e) => {
+        if (isDragging) handleEnd(e.clientX);
+      });
+
+      window.addEventListener('resize', () => snapTo(currentIndex, false));
+      setTimeout(() => snapTo(0, false), 20);
+      return { snapTo };
+    }
+
+    const platformControl = setupLiquidSegmentedControl(platformTrack, platformThumb, 4, (idx) => {
+      state.platformIndex = idx;
+      const p = state.platforms[idx];
+      platformLabel.textContent = p.name;
+      videoUrlInput.placeholder = p.placeholder;
+    });
+
+    const formatControl = setupLiquidSegmentedControl(formatTrack, formatThumb, 4, (idx) => {
+      state.formatIndex = idx;
+      qualityRow.style.opacity = (idx === 1 || idx === 3) ? '0.45' : '1';
+      qualitySelect.disabled = (idx === 1 || idx === 3);
+    });
+
+    themeToggleBtn.addEventListener('click', () => {
+      document.body.classList.toggle('light-theme');
+      const isLight = document.body.classList.contains('light-theme');
+      showToast(isLight ? 'Mode Terang aktif' : 'Mode Liquid Glass Gelap aktif', isLight ? '☀️' : '🌙');
+    });
+
+    // Ekstrak URL bersih dari teks salinan (termasuk teks share CapCut yang panjang)
+    function extractCleanUrl(rawText) {
+      const urlRegex = /(https?:\/\/[^\s"'<>]+)/i;
+      const match = rawText.match(urlRegex);
+      if (!match) return '';
+      let clean = match[1].replace(/[),.;!?]+$/, '');
+      if (clean.includes('instagram.com/reel/') || clean.includes('instagram.com/p/')) {
+        clean = clean.split('?')[0];
+      }
+      return clean;
+    }
+
+    pasteBtn.addEventListener('click', async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const text = await navigator.clipboard.readText();
+          if (text) {
+            const clean = extractCleanUrl(text) || text.trim();
+            videoUrlInput.value = clean;
+            autoDetectPlatform(clean);
+            showToast('Link berhasil ditempel & dibersihkan!', '📋');
+            return;
+          }
+        }
+      } catch (err) {}
+      videoUrlInput.focus();
+      showToast('Tekan & tahan kolom input lalu pilih Tempel', '💡');
+    });
+
+    sampleLinkBtn.addEventListener('click', () => {
+      const sample = state.platforms[state.platformIndex].sample;
+      videoUrlInput.value = sample;
+      showToast(`Contoh link ${state.platforms[state.platformIndex].name} diisi`, '🔗');
+    });
+
+    function autoDetectPlatform(url) {
+      const lower = url.toLowerCase();
+      if (lower.includes('tiktok.com')) platformControl.snapTo(0, true);
+      else if (lower.includes('instagram.com')) platformControl.snapTo(1, true);
+      else if (lower.includes('youtube.com') || lower.includes('youtu.be')) platformControl.snapTo(2, true);
+      else if (lower.includes('capcut.com')) platformControl.snapTo(3, true);
+    }
+
+    videoUrlInput.addEventListener('input', (e) => {
+      const clean = extractCleanUrl(e.target.value);
+      if (clean && clean !== e.target.value) {
+        e.target.value = clean;
+      }
+      autoDetectPlatform(e.target.value);
+    });
+
+    async function fetchWithTimeout(resource, options = {}, timeout = 9000) {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), timeout);
+      try {
+        const response = await fetch(resource, { ...options, signal: controller.signal });
+        clearTimeout(id);
+        return response;
+      } catch (err) {
+        clearTimeout(id);
+        throw err;
+      }
+    }
+
+    async function fetchRealMedia(url, platform, format, quality) {
+      const lowerUrl = url.toLowerCase();
+
+      // 1. TIKTOK EXTRACTOR
+      if (platform === 'TikTok' || lowerUrl.includes('tiktok.com')) {
+        const res = await fetchWithTimeout(`https://www.tikwm.com/api/?url=${encodeURIComponent(url)}&hd=1`);
+        const json = await res.json();
+        if (json && json.code === 0 && json.data) {
+          const data = json.data;
+          if (format === 'Gambar') {
+            const imgLink = (data.images && data.images.length > 0) ? data.images[0] : (data.origin_cover || data.cover);
+            if (imgLink) {
+              return { url: imgLink, title: data.title || `TikTok_Image_${data.id}`, isImage: true };
+            }
+          }
+          const downloadLink = format === 'MP3'
+            ? (data.music || data.music_info?.play)
+            : (data.hdplay || data.play);
+          if (downloadLink) {
+            return { url: downloadLink, title: data.title || `TikTok_${data.id}`, isImage: false };
+          }
+        }
+      }
+
+      // 2. CAPCUT EXTRACTOR
+      if (platform === 'CapCut' || lowerUrl.includes('capcut.com')) {
+        const proxies = [
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+          `https://corsproxy.io/?${encodeURIComponent(url)}`,
+          `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`
+        ];
+
+        for (const proxyUrl of proxies) {
+          try {
+            const htmlRes = await fetchWithTimeout(proxyUrl, {}, 8000);
+            const htmlText = await htmlRes.text();
+
+            if (format === 'Gambar') {
+              const ogImg = htmlText.match(/property="og:image"\s+content="([^"]+)"/i) || htmlText.match(/"cover_url"\s*:\s*"([^"]+)"/i);
+              if (ogImg && ogImg[1]) {
+                return {
+                  url: ogImg[1].replace(/\\u002F/g, '/').replace(/&amp;/g, '&'),
+                  title: `CapCut_Cover_${Date.now()}`,
+                  isImage: true
+                };
+              }
+            }
+
+            const videoPatterns = [
+              /"video_url"\s*:\s*"(https?:[^"]+)"/i,
+              /"play_url"\s*:\s*"(https?:[^"]+)"/i,
+              /property="og:video(?::secure_url)?"\s+content="([^"]+)"/i,
+              /(https?:\/\/[^"'\s\\]+(?:capcutvod|byteicdn|tiktokcdn)[^"'\s\\]*\.mp4[^"'\s\\]*)/i,
+              /(https?:\/\/[^"'\s\\]+\.mp4[^"'\s\\]*)/i
+            ];
+
+            for (const pattern of videoPatterns) {
+              const m = htmlText.match(pattern);
+              if (m && m[1]) {
+                const cleanVid = m[1].replace(/\\u002F/g, '/').replace(/\\/g, '').replace(/&amp;/g, '&');
+                if (cleanVid.startsWith('http')) {
+                  return {
+                    url: cleanVid,
+                    title: `CapCut_Template_${Date.now()}`,
+                    isImage: false
+                  };
+                }
+              }
+            }
+          } catch (e) {}
+        }
+      }
+
+      // 3. YOUTUBE EXTRACTOR
+      if (platform === 'YouTube' || lowerUrl.includes('youtube.com') || lowerUrl.includes('youtu.be')) {
+        const ytMatch = url.match(/(?:v=|youtu\.be\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+        const videoId = ytMatch ? ytMatch[1] : null;
+
+        if (videoId && format === 'Gambar') {
+          return {
+            url: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+            title: `YouTube_Cover_${videoId}`,
+            isImage: true
+          };
+        }
+
+        if (videoId) {
+          const invidiousNodes = [
+            'https://inv.nadeko.net',
+            'https://invidious.nerdvpn.de',
+            'https://yewtu.be'
+          ];
+          for (const node of invidiousNodes) {
+            try {
+              const invRes = await fetchWithTimeout(`${node}/api/v1/videos/${videoId}`, {}, 7000);
+              if (!invRes.ok) continue;
+              const invData = await invRes.json();
+              if (format === 'MP3' && invData.adaptiveFormats) {
+                const audioFmt = invData.adaptiveFormats.find(f => f.type && f.type.includes('audio/mp4')) || invData.adaptiveFormats.find(f => f.type && f.type.includes('audio'));
+                if (audioFmt && audioFmt.url) {
+                  return { url: audioFmt.url, title: invData.title || `YouTube_Audio_${videoId}`, isImage: false };
+                }
+              } else if (invData.formatStreams && invData.formatStreams.length > 0) {
+                const vidFmt = invData.formatStreams.find(f => f.qualityLabel && f.qualityLabel.includes('720')) || invData.formatStreams[invData.formatStreams.length - 1];
+                if (vidFmt && vidFmt.url) {
+                  return { url: vidFmt.url, title: invData.title || `YouTube_${videoId}`, isImage: false };
+                }
+              }
+            } catch (e) {}
+          }
+        }
+      }
+
+      // 4. INSTAGRAM EXTRACTOR
+      if (platform === 'Instagram' || lowerUrl.includes('instagram.com')) {
+        const cleanIg = url.split('?')[0].replace(/\/$/, '');
+        const igEmbedUrl = `${cleanIg}/embed/captioned/`;
+        const igProxies = [
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(igEmbedUrl)}`,
+          `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(igEmbedUrl)}`
+        ];
+
+        for (const proxy of igProxies) {
+          try {
+            const igRes = await fetchWithTimeout(proxy, {}, 8000);
+            const igHtml = await igRes.text();
+
+            if (format === 'Gambar') {
+              const imgMatch = igHtml.match(/class="EmbeddedMediaImage"[^>]+src="([^"]+)"/i) || igHtml.match(/"display_url"\s*:\s*"([^"]+)"/i);
+              if (imgMatch && imgMatch[1]) {
+                return {
+                  url: imgMatch[1].replace(/\\u0026/g, '&').replace(/&amp;/g, '&'),
+                  title: `Instagram_Photo_${Date.now()}`,
+                  isImage: true
+                };
+              }
+            } else {
+              const vidMatch = igHtml.match(/"video_url"\s*:\s*"([^"]+)"/i) || igHtml.match(/<video[^>]+src="([^"]+)"/i);
+              if (vidMatch && vidMatch[1]) {
+                return {
+                  url: vidMatch[1].replace(/\\u0026/g, '&').replace(/\\\//g, '/').replace(/&amp;/g, '&'),
+                  title: `Instagram_Reel_${Date.now()}`,
+                  isImage: false
+                };
+              }
+            }
+          } catch (e) {}
+        }
+      }
+
+      // 5. MULTI-PLATFORM COBALT CLUSTER FALLBACK
+      const cobaltEndpoints = [
+        'https://api.cobalt.tools/',
+        'https://cobalt-api.kwiatekmiki.com/',
+        'https://co.wuk.sh/',
+        'https://cobalt.api.timelessnesses.me/',
+        'https://cobalt-backend.canine.tools/',
+        'https://api.cobalt.best/'
+      ];
+
+      const payload = {
+        url: url,
+        videoQuality: quality.replace('p', ''),
+        downloadMode: format === 'MP3' ? 'audio' : (format === 'Tanpa Suara' ? 'mute' : 'auto'),
+        audioFormat: 'mp3',
+        filenameStyle: 'basic'
+      };
+
+      for (const endpoint of cobaltEndpoints) {
+        try {
+          const res = await fetchWithTimeout(endpoint, {
+            method: 'POST',
+            headers: {
+              'Accept': 'application/json',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+          }, 8000);
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (data && data.url) {
+            return {
+              url: data.url,
+              title: data.filename || `${platform}_Media_${Date.now()}`,
+              isImage: format === 'Gambar' || /\.(jpg|jpeg|png|webp)(\?|$)/i.test(data.url)
+            };
+          }
+          if (data && data.picker && data.picker.length > 0) {
+            const picked = format === 'Gambar'
+              ? (data.picker.find(p => p.type === 'photo') || data.picker[0])
+              : data.picker[0];
+            return {
+              url: picked.url,
+              title: `${platform}_Media_${Date.now()}`,
+              isImage: picked.type === 'photo' || format === 'Gambar'
+            };
+          }
+        } catch (e) {}
+      }
+
+      throw new Error(`Server ${platform} sedang sibuk atau akun privat. Coba klik Download sekali lagi.`);
+    }
+
+    downloadBtn.addEventListener('click', async () => {
+      const extracted = extractCleanUrl(videoUrlInput.value);
+      if (!extracted || !extracted.startsWith('http')) {
+        showToast('Masukkan link TikTok, IG, YouTube, atau CapCut!', '⚠️');
+        videoUrlInput.focus();
+        return;
+      }
+
+      videoUrlInput.value = extracted;
+      autoDetectPlatform(extracted);
+
+      const platform = state.platforms[state.platformIndex].name;
+      const format = state.formats[state.formatIndex];
+      const quality = qualitySelect.value;
+
+      downloadBtn.disabled = true;
+      downloadBtnText.innerHTML = `<svg class="animate-spin h-5 w-5 text-white inline mr-2" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>Mengambil ${format}...`;
+
+      try {
+        const result = await fetchRealMedia(extracted, platform, format, quality);
+        const safeTitle = result.title.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 36);
+        const ext = format === 'MP3' ? 'mp3' : (result.isImage || format === 'Gambar' ? 'jpg' : 'mp4');
+
+        state.mediaUrl = result.url;
+        state.generatedFilename = `${platform}_${safeTitle}.${ext}`;
+
+        previewTitle.textContent = state.generatedFilename;
+        previewSubtitle.textContent = `${platform} • ${format === 'MP3' ? 'Audio 320kbps' : (format === 'Gambar' ? 'Foto HD' : quality)} • Tanpa Iklan`;
+
+        previewPlayer.classList.add('hidden');
+        previewImage.classList.add('hidden');
+        audioVisualizer.classList.add('hidden');
+        previewPlayer.pause();
+
+        if (format === 'MP3') {
+          audioVisualizer.classList.remove('hidden');
+          audioVisualizer.classList.add('flex');
+          audioTrackTitle.textContent = state.generatedFilename;
+        } else if (result.isImage || format === 'Gambar') {
+          previewImage.src = result.url;
+          previewImage.classList.remove('hidden');
+        } else {
+          previewPlayer.src = result.url;
+          previewPlayer.muted = (format === 'Tanpa Suara');
+          previewPlayer.classList.remove('hidden');
+          previewPlayer.play().catch(() => {});
+        }
+
+        previewModal.classList.remove('hidden');
+        previewModal.classList.add('flex');
+        showToast(`${format} ${platform} berhasil ditarik!`, '✅');
+      } catch (err) {
+        showToast(err.message || 'Gagal mengambil media. Coba ulangi klik Download.', '❌');
+      } finally {
+        downloadBtn.disabled = false;
+        downloadBtnText.textContent = 'Download';
+      }
+    });
+
+    saveFileBtn.addEventListener('click', async () => {
+      if (!state.mediaUrl) return;
+      saveBtnLabel.textContent = 'Menyimpan...';
+      try {
+        const response = await fetch(state.mediaUrl);
+        if (!response.ok) throw new Error('Direct stream');
+        const blob = await response.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = state.generatedFilename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+        showToast(`Tersimpan: ${state.generatedFilename}`, '🎉');
+      } catch (e) {
+        const link = document.createElement('a');
+        link.href = state.mediaUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.download = state.generatedFilename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('Membuka file unduhan langsung...', '📥');
+      } finally {
+        saveBtnLabel.textContent = 'Simpan ke Perangkat';
+      }
+    });
+
+    closeModalBtn.addEventListener('click', () => {
+      previewPlayer.pause();
+      previewModal.classList.add('hidden');
+      previewModal.classList.remove('flex');
+    });
+
+    previewModal.addEventListener('click', (e) => {
+      if (e.target === previewModal) {
+        previewPlayer.pause();
+        previewModal.classList.add('hidden');
+        previewModal.classList.remove('flex');
+      }
+    });
+  </script>
+</body>
+</html>
